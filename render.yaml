@@ -1,0 +1,59 @@
+# Blueprint para hospedagem gratuita no Render (https://render.com)
+# Um único Web Service serve API + frontend compilado + uploads na mesma origem.
+# Banco PostgreSQL grátis (Render Free) conectado via DATABASE_URL.
+#
+# Como usar:
+#   1. Suba este repositório para um repo Git (GitHub/GitLab).
+#   2. No Render: New -> Blueprint -> selecione o repositório.
+#   3. Preencha APP_URL com a URL pública gerada (ex.: https://nosso-cantinho.onrender.com).
+#   4. Depois do primeiro deploy, rode uma vez (Render Shell ou local com DATABASE_URL):
+#        npm run db:push      # cria o schema
+#        npm run db:seed      # dados iniciais + admin (opcional, só uma vez!)
+#
+# Observação: no plano grátis do Render, o disco é efêmero e o serviço "dorme"
+# após inatividade; uploads locais podem sumir. Para guardar imagens de forma
+# permanente, use STORAGE_DRIVER=s3 com um bucket compatível.
+services:
+  - type: web
+    name: nosso-cantinho
+    runtime: node
+    plan: free
+    buildCommand: npm run install:all && npm run db:generate && npm run build
+    startCommand: npm --prefix server start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: DATABASE_URL
+        fromDatabase:
+          name: nosso-cantinho-db
+          property: connectionString
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: APP_URL
+        sync: false
+      - key: API_URL
+        sync: false
+      - key: STORAGE_DRIVER
+        value: local
+      - key: UPLOAD_MAX_MB
+        value: 10
+      # Se quiser IA externa, preencha (senão usa o compositor local):
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false
+      # Admin inicial usado no seed (npm run db:seed):
+      - key: ADMIN_EMAIL
+        value: admin@nossocantinho.com.br
+      - key: ADMIN_PASSWORD
+        sync: false
+
+databases:
+  - name: nosso-cantinho-db
+    plan: free
+    databaseName: nosso_cantinho
+    user: nosso_cantinho

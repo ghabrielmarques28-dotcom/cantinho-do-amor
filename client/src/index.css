@@ -1,0 +1,114 @@
+@import "tailwindcss";
+
+:root {
+  --nc-primary: #be123c;
+  --nc-secondary: #fdf2f8;
+  --nc-accent: #9333ea;
+  --nc-wine: #701a3b;
+  --nc-ink: #2f1520;
+}
+
+body {
+  font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  color: var(--nc-ink);
+  background: radial-gradient(circle at top left, #fff5f8 0%, #fff 45%, #faf5ff 100%);
+  min-height: 100vh;
+}
+
+.font-serif-romantic {
+  font-family: 'Cormorant Garamond', Georgia, serif;
+}
+
+.font-handwriting {
+  font-family: 'Dancing Script', cursive;
+}
+
+.glass-romantic {
+  background: rgba(255, 255, 255, 0.74);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border: 1px solid rgba(255, 228, 236, 0.85);
+}
+
+.paper-classic-parchment {
+  background: linear-gradient(180deg, #fffdf9 0%, #fdf6ea 100%);
+  border: 1px solid #eadcc5;
+  color: #3a231c;
+}
+
+.paper-rose-petal {
+  background: linear-gradient(180deg, #fff9fb 0%, #ffeef4 100%);
+  border: 1px solid #fbcfe8;
+  color: #4a1529;
+}
+
+.paper-lilac-dream {
+  background: linear-gradient(180deg, #fcfaff 0%, #f5edff 100%);
+  border: 1px solid #e9d5ff;
+  color: #36194f;
+}
+
+.paper-midnight-wine {
+  background: linear-gradient(160deg, #4c0d25 0%, #701a3b 100%);
+  border: 1px solid #9f1239;
+  color: #fff5f7;
+}
+
+.paper-wax-seal {
+  background: linear-gradient(180deg, #fffaf6 0%, #fff1f2 100%);
+  border: 1px solid #fecdd3;
+  color: #3d1824;
+}
+
+@keyframes floatHeartUp {
+  0% {
+    transform: translateY(0) scale(0.85) rotate(0deg);
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.45;
+  }
+  85% {
+    opacity: 0.35;
+  }
+  100% {
+    transform: translateY(-105vh) scale(1.15) rotate(16deg);
+    opacity: 0;
+  }
+}
+
+.animate-float-heart {
+  animation-name: floatHeartUp;
+  animation-timing-function: ease-in-out;
+  animation-iteration-count: infinite;
+}
+
+@keyframes softFadeSlide {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.page-enter {
+  animation: softFadeSlide 0.35s ease-out both;
+}
+
+@keyframes letterUnfold {
+  0% {
+    opacity: 0;
+    transform: scale(0.94) rotateX(12deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotateX(0deg);
+  }
+}
+
+.animate-letter-unfold {
+  animation: letterUnfold 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}

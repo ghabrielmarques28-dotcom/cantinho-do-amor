@@ -1,0 +1,300 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  USER
+  ADMIN
+}
+
+enum PlanCode {
+  FREE
+  PREMIUM
+}
+
+enum SubscriptionStatus {
+  ACTIVE
+  TRIALING
+  PENDING
+  CANCELED
+  EXPIRED
+}
+
+enum PaymentProvider {
+  FREE
+  PIX
+  MERCADOPAGO
+  ADMIN_GRANT
+}
+
+enum LetterStatus {
+  DRAFT
+  PUBLISHED
+  SCHEDULED
+}
+
+enum SurpriseType {
+  NONE
+  SCHEDULED
+  TIME_CAPSULE
+  OPEN_WHEN_SAD
+  OPEN_WHEN_MISS
+  NEXT_ANNIVERSARY
+  MEMORY_BOX
+  CUSTOM_OPEN_WHEN
+}
+
+enum LogLevel {
+  INFO
+  WARN
+  ERROR
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  passwordHash  String
+  role          UserRole  @default(USER)
+  avatarUrl     String?
+  partnerSlot   Int?
+  lgpdConsentAt DateTime?
+  lastLoginAt   DateTime?
+  coupleId      String?
+  couple        Couple?   @relation(fields: [coupleId], references: [id], onDelete: SetNull)
+
+  letters             Letter[]
+  photos              Photo[]
+  passwordResetTokens PasswordResetToken[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([coupleId])
+}
+
+model PasswordResetToken {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash String    @unique
+  expiresAt DateTime
+  usedAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId])
+}
+
+model Plan {
+  id                    String   @id @default(cuid())
+  code                  PlanCode @unique
+  name                  String
+  description           String
+  priceMonthlyCents     Int
+  priceYearlyCents      Int
+  maxPhotos             Int
+  maxStorageMb          Int
+  maxAiLettersMonth     Int
+  allowAi               Boolean  @default(false)
+  allowScheduledLetters Boolean  @default(false)
+  allowCustomThemes     Boolean  @default(false)
+  allowMusic            Boolean  @default(false)
+  allowFullTimeline     Boolean  @default(true)
+  isActive              Boolean  @default(true)
+
+  subscriptions Subscription[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Couple {
+  id                    String   @id @default(cuid())
+  slug                  String   @unique
+  inviteCode            String   @unique
+  partner1Name          String
+  partner2Name          String
+  partner1Nickname      String?
+  partner2Nickname      String?
+  partner1AvatarUrl     String?
+  partner2AvatarUrl     String?
+  coverPhotoUrl         String?
+  relationshipStartDate DateTime
+  storyDescription      String
+  romanticQuote         String   @default("Em cada detalhe da nossa história, encontro meu lar em você.")
+  themePreset           String   @default("rosa-classico")
+  primaryColor          String   @default("#be123c")
+  secondaryColor        String   @default("#fdf2f8")
+  accentColor           String   @default("#9333ea")
+  defaultLetterStyle    String   @default("classic-parchment")
+  homeLayout            String   @default("romantic-hero")
+  backgroundMusicUrl    String?
+  backgroundMusicTitle  String?
+  isPublicPreview       Boolean  @default(false)
+  storageUsedBytes      BigInt   @default(0)
+  aiLettersUsedMonth    Int      @default(0)
+  aiUsageMonthKey       String?
+
+  members           User[]
+  subscription      Subscription?
+  letters           Letter[]
+  albums            Album[]
+  photos            Photo[]
+  importantDates    ImportantDate[]
+  timelineEvents    TimelineEvent[]
+  dailyDeclarations DailyDeclaration[]
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Subscription {
+  id                 String             @id @default(cuid())
+  coupleId           String             @unique
+  couple             Couple             @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  planId             String
+  plan               Plan               @relation(fields: [planId], references: [id])
+  status             SubscriptionStatus @default(ACTIVE)
+  provider           PaymentProvider    @default(FREE)
+  externalId         String?
+  pixCopyPaste       String?
+  billingCycle       String             @default("monthly")
+  currentPeriodStart DateTime           @default(now())
+  currentPeriodEnd   DateTime?
+  createdAt          DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+}
+
+model Letter {
+  id             String       @id @default(cuid())
+  coupleId       String
+  couple         Couple       @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  authorId       String
+  author         User         @relation(fields: [authorId], references: [id], onDelete: Cascade)
+  title          String
+  content        String
+  category       String
+  paperStyle     String       @default("classic-parchment")
+  letterDate     DateTime     @default(now())
+  status         LetterStatus @default(PUBLISHED)
+  isFavorite     Boolean      @default(false)
+  generatedByAi  Boolean      @default(false)
+  aiMetadataJson String?
+  photoUrl       String?
+  unlockAt       DateTime?
+  surpriseType   SurpriseType @default(NONE)
+  surprisePrompt String?
+  openedAt       DateTime?
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+
+  @@index([coupleId, category])
+  @@index([coupleId, surpriseType])
+}
+
+model Album {
+  id          String   @id @default(cuid())
+  coupleId    String
+  couple      Couple   @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  title       String
+  description String?
+  coverUrl    String?
+  photos      Photo[]
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([coupleId])
+}
+
+model Photo {
+  id            String   @id @default(cuid())
+  coupleId      String
+  couple        Couple   @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  albumId       String?
+  album         Album?   @relation(fields: [albumId], references: [id], onDelete: SetNull)
+  uploadedById  String
+  uploadedBy    User     @relation(fields: [uploadedById], references: [id], onDelete: Cascade)
+  imageUrl      String
+  caption       String?
+  takenAt       DateTime @default(now())
+  isFavorite    Boolean  @default(false)
+  fileSizeBytes Int      @default(0)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  @@index([coupleId, takenAt])
+}
+
+model ImportantDate {
+  id          String   @id @default(cuid())
+  coupleId    String
+  couple      Couple   @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  title       String
+  dateType    String
+  eventDate   DateTime
+  isRecurring Boolean  @default(true)
+  notes       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([coupleId, eventDate])
+}
+
+model TimelineEvent {
+  id           String   @id @default(cuid())
+  coupleId     String
+  couple       Couple   @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  title        String
+  eventDate    DateTime
+  description  String
+  shortMessage String?
+  photoUrl     String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@index([coupleId, eventDate])
+}
+
+model DailyDeclaration {
+  id        String   @id @default(cuid())
+  coupleId  String
+  couple    Couple   @relation(fields: [coupleId], references: [id], onDelete: Cascade)
+  dateKey   String
+  title     String
+  message   String
+  mood      String   @default("romântico")
+  createdAt DateTime @default(now())
+
+  @@unique([coupleId, dateKey])
+}
+
+model PlatformSettings {
+  id                  String   @id @default("singleton")
+  siteName            String   @default("Nosso Cantinho")
+  tagline             String   @default("Um mundo particular feito para duas pessoas.")
+  logoEmoji           String   @default("💌")
+  primaryBrandColor   String   @default("#be123c")
+  allowRegistrations  Boolean  @default(true)
+  maintenanceMode     Boolean  @default(false)
+  defaultMaxStorageMb Int      @default(100)
+  featureFlagsJson    String   @default("{\"aiLetters\":true,\"timeCapsule\":true,\"backgroundMusic\":true,\"pixCheckout\":true}")
+  updatedAt           DateTime @updatedAt
+}
+
+model SystemLog {
+  id        String   @id @default(cuid())
+  level     LogLevel @default(INFO)
+  category  String
+  message   String
+  metaJson  String?
+  userId    String?
+  coupleId  String?
+  createdAt DateTime @default(now())
+
+  @@index([level, createdAt])
+}
