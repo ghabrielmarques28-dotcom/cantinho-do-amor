@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "concurrently -n API,WEB -c magenta,cyan \"npm --prefix server run dev\" \"npm --prefix client run dev\"",
     "build": "npm --prefix server run build && npm --prefix client run build",
+    "postinstall": "npm install --prefix server --include=dev && npm install --prefix client --include=dev",
     "install:all": "npm install && npm --prefix server install && npm --prefix client install",
     "db:generate": "npm --prefix server run db:generate",
     "db:migrate": "npm --prefix server run db:migrate",
